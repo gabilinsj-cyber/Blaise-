@@ -137,6 +137,7 @@ fun RjMunicipalMap(
                  else "Carregando limites geográficos oficiais do RJ…",
                 color = Color(0xFFD7E5F7), textAlign = TextAlign.Center)
         } else {
+            val noaaQaFrame = rememberNoaaQaFrame()
             Canvas(
                 modifier = Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTransformGestures { _, _, ratio, _ ->
@@ -183,6 +184,10 @@ fun RjMunicipalMap(
                             else Color(0xFF87B3D2),
                             style = Stroke(width = if (shape.ibge == selectedIbgeCode) 2.6f else 0.8f))
                     }
+                }
+
+                drawNoaaQaOverlay(noaaQaFrame) { lon, lat ->
+                    project(Vertex(lon = lon.toFloat(), lat = lat.toFloat()))
                 }
             }
         }

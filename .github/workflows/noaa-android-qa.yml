@@ -1,0 +1,35 @@
+name: NOAA Android QA
+
+on:
+  push:
+    branches:
+      - qa/noaa-android-20261202
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify Android SDK
+        run: |
+          test -s "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+
+      - name: Compile Android with Dora
+        run: |
+          bash gradlew \
+            --no-daemon \
+            --max-workers=2 \
+            --console=plain \
+            :app:compileDebugKotlin
