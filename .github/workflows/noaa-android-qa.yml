@@ -32,4 +32,15 @@ jobs:
             --no-daemon \
             --max-workers=2 \
             --console=plain \
-            :app:compileDebugKotlin
+            :app:assembleDebug
+
+      - name: Verify isolated NOAA QA APK
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          SDK="$ANDROID_HOME/build-tools/35.0.0"
+          BADGING=$("$SDK/aapt" dump badging "$APK")
+          grep "^package: name='br.com.blaise.rj.debug'" <<< "$BADGING"
+          "$SDK/apksigner" verify "$APK"
+          du -h "$APK"
