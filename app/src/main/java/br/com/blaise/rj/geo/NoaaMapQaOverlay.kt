@@ -21,7 +21,8 @@ internal data class NoaaQaFrame(
 @Composable
 internal fun rememberNoaaQaFrame(): NoaaQaFrame {
 
-    val layers = LocalNoaaQaLayers.current
+    val httpLayers = rememberNoaaHttpLayers()
+    val layers = LocalNoaaQaLayers.current ?: httpLayers
 
     val now by produceState(
         initialValue = System.currentTimeMillis(),
