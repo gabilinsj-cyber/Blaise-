@@ -44,3 +44,54 @@ jobs:
           grep "^package: name='br.com.blaise.rj.debug'" <<< "$BADGING"
           "$SDK/apksigner" verify "$APK"
           du -h "$APK"
+
+      - name: Encrypt NOAA QA APK
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          test "$(stat -c %s "$APK")" -le 450000000
+          mkdir -p qa-transfer
+          sha256sum "$APK"
+          cat > "$RUNNER_TEMP/noaa-public.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEEzCCAnugAwIBAgIUNOyeVFQ6ACqcVAdmi1rHWZUd+8swDQYJKoZIhvcNAQEL
+          BQAwGTEXMBUGA1UEAwwOQmxhaXNlLU5PQUEtUUEwHhcNMjYxMjAzMTQzMDE4WhcN
+          MjYxMjEwMTQzMDE4WjAZMRcwFQYDVQQDDA5CbGFpc2UtTk9BQS1RQTCCAaIwDQYJ
+          KoZIhvcNAQEBBQADggGPADCCAYoCggGBAK1+7p5ZkpiKsXGhKtw+gDrLEAN+hlE4
+          ZfBBpzzPdyvlFryCutZiUGnOMC1tE3CkeF+QGvX3zS1CReozNKKjIwGE9UI87dCW
+          MooUmsv+sTPKMklp0KAu9K7DwU3xpyjP05GwIZccG1KHiRrstAXHS1GHr83b5t44
+          PVJTmly/JU3dniU+MWzQRaebL12g22b8fzO9iVll5Kz8E9LJbT/XV/NncmQB5oYN
+          gKM2mPNY0Tyj5cNoC/WfeKFHm8TInR61YEvfEGXSABy8zRbzItJdQhSBLJn7FcjY
+          GmKkgRC6OosGcaIbiV+1ojnM7hHy4RunegcOydxfuR6RxHmezkbZQy1WmxGRu1Gq
+          /8+I5AL8JUm0hXMMSu7tW3RE9LQPokJLyVLpwN5krfw3S8eSzCpMWTqwKwNlW+kI
+          i18kNm9wNs4pUxp05I7WwoWx+PBPe3QXN/o7JYuJJA33uM6icX10+RxY+gSjEzyk
+          e5M42zU3SFsiqtWZTqqFLFk1LoZr5/2ZowIDAQABo1MwUTAdBgNVHQ4EFgQUtaKy
+          DuPmY9/dvgaeo7CWFyHuJ08wHwYDVR0jBBgwFoAUtaKyDuPmY9/dvgaeo7CWFyHu
+          J08wDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEASepZ5HnuY3HX
+          CnUoUdgU2hTqkOTkzW/CjMsAPqtaX9clojZhA1Ss4HMei6XnRQhY9Z/pce2+TrK7
+          YQ5Fac+uVvdJIG7K213dMMR/c+rrS9SWBvuAyz38N130+y0j2+LmdlgdmBLNzJKH
+          qvP0q8kZXGMUOtWKzWJzRyJp3Hl6DcqowxDuBm6gFXLx7CyuYyBuK0KObdsCPF54
+          aR7rS+AByjMUjRUuDGsquQQZo9fdUQQdc4x9PbbjaNQsWNqlKJ/UrARWgzgemqHx
+          mQt7qxsR9iZJd45o+xK77SDHj71ztbsD7eS7GzvznY99CdQ1T7kLEnjdKTnhBPol
+          OP9D4NSB82/Hgzoj9gBSpv8cILSWGOK4NnEBNlWQmUHMJX6D6jxP/YCG/UrWykE+
+          /QrjerICRjP5Lm8NjhKqhoznp8j8PsJ21OeJnsSpej9aW16D82C1pb/v2QYDTWmw
+          SSDQbHHgYJEzicfeCgAzQAIRqxuc7BZtIHxMMsql+SstzmSFxsRt
+          -----END CERTIFICATE-----
+          CERT
+          openssl cms -encrypt -binary \
+            -aes-256-gcm -outform DER \
+            -in "$APK" \
+            -out qa-transfer/Blaise-NOAA-QA.cms \
+            "$RUNNER_TEMP/noaa-public.pem"
+          test -s qa-transfer/Blaise-NOAA-QA.cms
+          test "$(stat -c %s qa-transfer/Blaise-NOAA-QA.cms)" -le 450000000
+
+      - name: Encrypted NOAA artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Blaise-NOAA-QA-encrypted
+          path: qa-transfer/Blaise-NOAA-QA.cms
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
